@@ -1,0 +1,39 @@
+name: OpenCode HTTP catalog native verification
+on:
+  push:
+    branches: [opencode-catalog-verification]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and extract the OpenCode 2.4.5 CLI
+        run: |
+          curl -fsSL --max-time 75 --retry 1 https://github.com/anomalyco/opencode/releases/download/v2.4.5/opencode-linux-x64.tar.gz -o "$RUNNER_TEMP/opencode.tgz"
+          echo "51a439e5522d4dd05c2ac8e97cf3cfddeffdc3d4116f644acb901741d940fdff  $RUNNER_TEMP/opencode.tgz" | sha256sum -c
+          mkdir "$RUNNER_TEMP/opencode-bin"
+          tar -xzf "$RUNNER_TEMP/opencode.tgz" -C "$RUNNER_TEMP/opencode-bin"
+          echo "$RUNNER_TEMP/opencode-bin" >> "$GITHUB_PATH"
+      - name: Resolve the public skill catalog in an isolated OpenCode project
+        run: |
+          opencode --version
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/opencode-config"
+          export XDG_DATA_HOME="$RUNNER_TEMP/opencode-data"
+          export XDG_CACHE_HOME="$RUNNER_TEMP/opencode-cache"
+          export XDG_STATE_HOME="$RUNNER_TEMP/opencode-state"
+          export OPENCODE_DISABLE_AUTOUPDATE=true
+          export OPENCODE_DISABLE_DEFAULT_PLUGINS=true
+          mkdir "$RUNNER_TEMP/opencode-project"
+          cp opencode/opencode.example.json "$RUNNER_TEMP/opencode-project/opencode.json"
+          sed -i "s@/main/plugins/@/opencode-catalog-verification/plugins/@" "$RUNNER_TEMP/opencode-project/opencode.json"
+          cd "$RUNNER_TEMP/opencode-project"
+          opencode serve --hostname 127.0.0.1 --port 4096 > "$RUNNER_TEMP/opencode.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          if ! python "$GITHUB_WORKSPACE/opencode/verify.py" "$GITHUB_WORKSPACE/plugins/giky-api/skills"; then
+            tail -100 "$RUNNER_TEMP/opencode.log"
+            exit 1
+          fi

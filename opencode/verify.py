@@ -1,0 +1,34 @@
+import json
+import sys
+import time
+from pathlib import Path
+from urllib.error import URLError
+from urllib.request import urlopen
+
+BASE = "http://127.0.0.1:4096"
+
+def read(path):
+    with urlopen(BASE + path, timeout=10) as response:
+        return json.load(response)["data"]
+
+
+root = Path(sys.argv[1])
+manifest = json.loads((root / "index.json").read_text())["skills"]
+expected = {entry["name"]: (root / entry["name"] / "SKILL.md").read_text().split("\n---\n", 1)[1].strip() for entry in manifest}
+assert len(expected) == 20
+for attempt in range(25):
+    try:
+        found = read("/api/skill")
+        break
+    except (URLError, TimeoutError):
+        time.sleep(2)
+else:
+    raise RuntimeError("OpenCode did not serve the public skill configuration")
+giky = {item["id"]: item["content"].strip() for item in found if item["id"].startswith("giky-")}
+assert giky == expected, {"expected": list(expected), "found": list(giky)}
+mcp = next(entry for entry in read("/api/mcp") if entry.get("name", entry.get("id")) == "giky-api")
+status = mcp["status"]
+if isinstance(status, dict):
+    status = status.get("status", status.get("type", status.get("_tag")))
+assert status == "disabled", mcp
+print(json.dumps({"loadedSkills": len(giky), "skillBodiesMatched": True, "mcpServerStatus": status}, indent=2))
