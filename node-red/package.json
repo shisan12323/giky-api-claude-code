@@ -1,0 +1,14 @@
+{
+  "name": "giky-api-node-red-task-review",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Read-only media task status review flow for Node-RED",
+  "scripts": {
+    "test": "node --test flow-native.test.cjs"
+  },
+  "devDependencies": {
+    "node-red": "5.0.10",
+    "node-red-node-test-helper": "0.3.6",
+    "nock": "14.0.10"
+  }
+}
