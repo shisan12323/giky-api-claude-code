@@ -1,0 +1,25 @@
+name: Kiro CLI local Power installation verification
+on:
+  push:
+    branches: [kiro-giky-power-verification]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install same publisher package as a local Kiro Power without chat
+        run: |
+          curl -fsSL --max-time 75 https://prod.download.cli.kiro.dev/stable/3.8.2/kirocli-x86_64-linux.zip -o "$RUNNER_TEMP/kiro.zip"
+          echo "dc3777edc1b4f6a8dfcaf3ad14bfc8ac5dea92d899a8561b8cf410954e7cc0ad  $RUNNER_TEMP/kiro.zip" | sha256sum -c
+          mkdir "$RUNNER_TEMP/kiro-bin"
+          unzip -q "$RUNNER_TEMP/kiro.zip" -d "$RUNNER_TEMP/kiro-bin"
+          cli=$(find "$RUNNER_TEMP/kiro-bin" -type f -name kiro-cli -print -quit)
+          test -x "$cli"
+          export PATH="$(dirname "$cli"):$PATH"
+          "$cli" --version
+          "$cli" powers --help
+          "$cli" powers install "$GITHUB_WORKSPACE/plugins/giky-api"
+          python "$GITHUB_WORKSPACE/kiro/verify.py" "$GITHUB_WORKSPACE/plugins/giky-api"
