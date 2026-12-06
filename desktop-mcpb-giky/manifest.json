@@ -1,7 +1,6 @@
 {
   "manifest_version": "0.4",
   "name": "giky-catalog-review",
-  "id": "com.gikyapi.giky-catalog-review",
   "version": "0.1.0",
   "display_name": "Giky API Catalog Review",
   "description": "Inspect and compare two local Giky API model pricing snapshots.",

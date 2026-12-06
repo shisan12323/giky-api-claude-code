@@ -39,6 +39,8 @@ await checkClient(current, previous, async (client) => {
     assert.equal(inspect.rows[0].inputImageFee.amount, "0.012000");
     assert.equal(inspect.generationAvailable, false);
     assert(!JSON.stringify(inspect).includes("Synthetic sample only"));
+    const image = data(await client.callTool({ name: "inspect_catalog_model", arguments: { model: "synthetic-listing-image" } }));
+    assert.equal(image.rows[0].resolution, "1024*1536");
     const compare = data(await client.callTool({ name: "compare_catalog_model", arguments: { model } }));
     assert.equal(compare.rows.length, 1);
     assert.equal(compare.rows[0].previous.amount, "0.250000");

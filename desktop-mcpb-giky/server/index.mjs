@@ -14,7 +14,7 @@ const scalar = z.union([z.string().regex(tokenFormat), z.number().finite(), z.bo
 const safeRow = z.object({
     amount: z.string().regex(priceFormat),
     unit: z.string().regex(tokenFormat),
-    resolution: z.string().regex(tokenFormat).nullable().optional(),
+    resolution: z.string().regex(/^[a-z0-9][a-z0-9.*_-]{0,31}$/i).nullable().optional(),
     duration: z.number().min(0).max(1200).nullable().optional(),
     operation: z.string().regex(tokenFormat),
     when: z.record(z.string().regex(tokenFormat), scalar).nullable().optional(),

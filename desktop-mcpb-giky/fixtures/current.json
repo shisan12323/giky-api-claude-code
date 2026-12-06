@@ -24,6 +24,19 @@
           }
         }
       ]
+    },
+    {
+      "slug": "synthetic-listing-image",
+      "kind": "image",
+      "generationAvailable": false,
+      "prices": [
+        {
+          "amount": "0.125000",
+          "unit": "image",
+          "resolution": "1024*1536",
+          "operation": "text-to-image"
+        }
+      ]
     }
   ]
 }
