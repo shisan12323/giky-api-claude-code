@@ -8,6 +8,7 @@ on:
       - '.agents/plugins/marketplace.json'
       - 'plugins/giky-api/.codex-plugin/plugin.json'
       - '.github/workflows/codex-install.yml'
+      - 'plugins/giky-api/skills/**/SKILL.md'
 
 permissions:
   contents: read
@@ -27,7 +28,7 @@ jobs:
           set -euo pipefail
           codex_command=(npx --yes @openai/codex@0.174.0)
           "${codex_command[@]}" --version
-          env -u OPENAI_API_KEY -u CODEX_API_KEY "${codex_command[@]}" plugin marketplace add https://github.com/shisan12323/giky-api-claude-code.git --ref codex-marketplace-verification --json
+          env -u OPENAI_API_KEY -u CODEX_API_KEY "${codex_command[@]}" plugin marketplace add https://github.com/shisan12323/giky-api-claude-code.git --ref main --json
           env -u OPENAI_API_KEY -u CODEX_API_KEY "${codex_command[@]}" plugin add giky-api@giky-api-codex-tools --json
           python3 - <<'PY'
           import hashlib
@@ -36,6 +37,8 @@ jobs:
           expected = {p.relative_to(original): hashlib.sha256(p.read_bytes()).hexdigest()
                       for p in original.glob("skills/*/SKILL.md")}
           assert len(expected) == 20
+          assert all("Claude Code plugin for catalog reads" not in p.read_text()
+                     for p in original.glob("skills/*/SKILL.md"))
           base = Path.home() / ".codex/plugins/cache/giky-api-codex-tools/giky-api"
           manifests = list(base.glob("*/.codex-plugin/plugin.json"))
           assert len(manifests) == 1, manifests
@@ -43,5 +46,5 @@ jobs:
           assert all(hashlib.sha256((cache / rel).read_bytes()).hexdigest() == sha
                      for rel, sha in expected.items())
           assert (cache / ".mcp.json").read_bytes() == (original / ".mcp.json").read_bytes()
-          print("Copied all 20 skills and the MCP manifest into the Codex CLI cache.")
+          print("Fresh native Codex install matched all 20 host-neutral skills and the MCP manifest.")
           PY
