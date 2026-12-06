@@ -14,7 +14,8 @@ const server = record.manifest?.mcpServers?.['giky-catalog'];
 assert.ok(server && 'url' in server);
 assert.equal(server.url, 'https://gikyapi.com/mcp');
 assert.equal(server.enabled, false);
-const names = await fs.readdir(path.join(root, 'skills'));
+const entries = await fs.readdir(path.join(root, 'skills'), {withFileTypes: true});
+const names = entries.filter(entry => entry.isDirectory()).map(entry => entry.name);
 assert.equal(names.length, 20);
 for (const name of names) {
   const filename = path.join('skills', name, 'SKILL.md');
