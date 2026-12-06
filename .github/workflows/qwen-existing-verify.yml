@@ -1,0 +1,31 @@
+name: Qwen Code existing extension verification
+on:
+  push:
+    branches: [qwen-existing-extension-verification]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify the released extension in isolated Qwen Code 0.29.4
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qwen-cli" --no-audit --no-fund @qwen-code/qwen-code@0.29.4
+          qwen_path="$RUNNER_TEMP/qwen-cli/node_modules/.bin/qwen"
+          export HOME="$RUNNER_TEMP/qwen-home"
+          export XDG_CONFIG_HOME="$HOME/config"
+          export XDG_CACHE_HOME="$HOME/cache"
+          mkdir -p "$HOME" "$RUNNER_TEMP/qwen-project"
+          cd "$RUNNER_TEMP/qwen-project"
+          "$qwen_path" --version
+          "$qwen_path" extensions install https://github.com/shisan12323/giky-api-qwen-code --consent > installed.log
+          "$qwen_path" extensions list > extensions.log
+          grep -qi 'giky-api-qwen-code' installed.log
+          grep -qi 'giky-api-qwen-code' extensions.log
+          grep -qi 'enabled' extensions.log
+          python "$GITHUB_WORKSPACE/qwen-verification/verify.py"
