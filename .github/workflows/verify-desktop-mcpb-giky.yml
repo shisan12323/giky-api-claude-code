@@ -1,0 +1,32 @@
+name: Verify Giky API local MCPB extension
+on:
+  push:
+    branches: [desktop-mcpb-giky-verification]
+permissions:
+  contents: read
+jobs:
+  desktop-mcpb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate and pack with MCPB CLI then exercise the extracted server via MCP SDK
+        working-directory: desktop-mcpb-giky
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm install --global --prefix "$RUNNER_TEMP/mcpb-cli" --no-audit --no-fund @anthropic-ai/mcpb@2.1.2
+          cli="$RUNNER_TEMP/mcpb-cli/bin/mcpb"
+          "$cli" validate .
+          "$cli" pack . "$RUNNER_TEMP/giky-catalog-review-0.1.0.mcpb"
+          "$cli" info "$RUNNER_TEMP/giky-catalog-review-0.1.0.mcpb"
+          unzip -q "$RUNNER_TEMP/giky-catalog-review-0.1.0.mcpb" -d "$RUNNER_TEMP/unpacked-giky"
+          node verify.mjs "$RUNNER_TEMP/unpacked-giky" fixtures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: giky-native-desktop-mcpb
+          path: ${{ runner.temp }}/giky-catalog-review-0.1.0.mcpb
+          if-no-files-found: error
+          retention-days: 7
