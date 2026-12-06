@@ -1,14 +1,18 @@
 import json
+import os
+import base64
 import sys
 import time
 from pathlib import Path
-from urllib.error import URLError
-from urllib.request import urlopen
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 BASE = "http://127.0.0.1:4096"
 
 def read(path):
-    with urlopen(BASE + path, timeout=10) as response:
+    identity = base64.b64encode(("opencode:" + os.environ["OPENCODE_PASSWORD"]).encode()).decode()
+    request = Request(BASE + path, headers={"Authorization": "Basic " + identity})
+    with urlopen(request, timeout=10) as response:
         return json.load(response)["data"]
 
 
@@ -20,6 +24,8 @@ for attempt in range(25):
     try:
         found = read("/api/skill")
         break
+    except HTTPError as error:
+        raise RuntimeError(f"Loopback OpenCode API returned HTTP {error.code}") from None
     except (URLError, TimeoutError):
         time.sleep(2)
 else:

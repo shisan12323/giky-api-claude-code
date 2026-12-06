@@ -24,6 +24,9 @@ jobs:
           export XDG_DATA_HOME="$RUNNER_TEMP/opencode-data"
           export XDG_CACHE_HOME="$RUNNER_TEMP/opencode-cache"
           export XDG_STATE_HOME="$RUNNER_TEMP/opencode-state"
+          OPENCODE_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$OPENCODE_PASSWORD"
+          export OPENCODE_PASSWORD
           export OPENCODE_DISABLE_AUTOUPDATE=true
           export OPENCODE_DISABLE_DEFAULT_PLUGINS=true
           mkdir "$RUNNER_TEMP/opencode-project"
@@ -34,6 +37,6 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           if ! python "$GITHUB_WORKSPACE/opencode/verify.py" "$GITHUB_WORKSPACE/plugins/giky-api/skills"; then
-            tail -100 "$RUNNER_TEMP/opencode.log"
+            sed -E "s/(server password) [^[:space:]]+/\1 [redacted]/" "$RUNNER_TEMP/opencode.log" | tail -100
             exit 1
           fi
