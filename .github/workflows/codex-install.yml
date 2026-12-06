@@ -27,7 +27,7 @@ jobs:
           set -euo pipefail
           codex_command=(npx --yes @openai/codex@0.174.0)
           "${codex_command[@]}" --version
-          env -u OPENAI_API_KEY -u CODEX_API_KEY "${codex_command[@]}" plugin marketplace add . --json
+          env -u OPENAI_API_KEY -u CODEX_API_KEY "${codex_command[@]}" plugin marketplace add https://github.com/shisan12323/giky-api-claude-code.git --ref codex-marketplace-verification --json
           env -u OPENAI_API_KEY -u CODEX_API_KEY "${codex_command[@]}" plugin add giky-api@giky-api-codex-tools --json
           python3 - <<'PY'
           import hashlib
