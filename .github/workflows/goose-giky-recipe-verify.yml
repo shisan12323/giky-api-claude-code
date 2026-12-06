@@ -1,0 +1,22 @@
+name: Goose recipe validation
+on:
+  push:
+    branches: [goose-giky-recipe-verification]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check reproducible Goose recipe format
+        run: |
+          curl -fsSL --max-time 55 https://github.com/aaif-goose/goose/releases/download/v1.61.1/goose-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/goose.tgz"
+          echo "f578c76447adf07f561201f1984318accc8f907f53e8bc07c350fe31b9c4264b  $RUNNER_TEMP/goose.tgz" | sha256sum -c
+          mkdir "$RUNNER_TEMP/goose-bin"
+          tar -xzf "$RUNNER_TEMP/goose.tgz" -C "$RUNNER_TEMP/goose-bin"
+          goose_cli=$(find "$RUNNER_TEMP/goose-bin" -type f -name goose -print -quit)
+          test -x "$goose_cli"
+          "$goose_cli" --version
+          "$goose_cli" recipe validate "$GITHUB_WORKSPACE/goose/giky-model-review.yaml"
