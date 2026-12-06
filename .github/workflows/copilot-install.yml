@@ -1,0 +1,59 @@
+name: Verify GitHub Copilot marketplace installation
+
+on:
+  push:
+    branches:
+      - copilot-marketplace-verification
+    paths:
+      - '.github/plugin/marketplace.json'
+      - '.github/workflows/copilot-install.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the Git-backed marketplace in Copilot CLI
+        env:
+          CI: "true"
+          COPILOT_HOME: ${{ runner.temp }}/giky-copilot
+          COPILOT_AUTO_UPDATE: "false"
+        run: |
+          set -euo pipefail
+          unset GH_TOKEN GITHUB_TOKEN COPILOT_GITHUB_TOKEN
+          copilot_command=(npx --yes --package @github/copilot@1.0.121 copilot)
+          "${copilot_command[@]}" --version
+          "${copilot_command[@]}" plugin marketplace add 'shisan12323/giky-api-claude-code#copilot-marketplace-verification'
+          "${copilot_command[@]}" plugin install 'giky-api@giky-api-copilot-tools'
+          "${copilot_command[@]}" plugin list --json > copilot-installed.json
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          found = [r for r in json.loads(Path("copilot-installed.json").read_text())
+                   if r.get("name") == "giky-api" and r.get("marketplace") == "giky-api-copilot-tools"]
+          assert len(found) == 1 and found[0]["enabled"] and found[0]["version"] == "1.0.0"
+          original = Path("plugins/giky-api")
+          expected = {p.parent.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                      for p in original.glob("skills/*/SKILL.md")}
+          cache = Path(os.environ["COPILOT_HOME"])
+          assert len(expected) == 20
+          for plugin_manifest in cache.rglob(".mcp.json"):
+              if plugin_manifest.read_bytes() != (original / ".mcp.json").read_bytes():
+                  continue
+              candidate = plugin_manifest.parent
+              if all((p := candidate / "skills" / name / "SKILL.md").is_file()
+                     and hashlib.sha256(p.read_bytes()).hexdigest() == digest
+                     for name, digest in expected.items()):
+                  print("Installed 20 matching skills and the MCP configuration.")
+                  break
+          else:
+              raise SystemExit("Did not find the installed plugin payload.")
+          PY
