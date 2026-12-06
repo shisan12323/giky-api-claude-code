@@ -23,19 +23,22 @@ root = Path(sys.argv[1])
 manifest = json.loads((root / "index.json").read_text())["skills"]
 expected = {entry["name"]: (root / entry["name"] / "SKILL.md").read_text().split("\n---\n", 1)[1].strip() for entry in manifest}
 assert len(expected) == 20
-for attempt in range(25):
+giky = {}
+for attempt in range(40):
     try:
         location = read("/api/location")
         assert location["directory"] == str(Path.cwd()), location.get("directory")
         found = read("/api/skill")
-        break
+        giky = {item["id"]: item["content"].strip() for item in found if item["id"].startswith("giky-")}
+        if len(giky) == len(expected):
+            break
+        time.sleep(2)
     except HTTPError as error:
         raise RuntimeError(f"Loopback OpenCode API returned HTTP {error.code}") from None
     except (URLError, TimeoutError):
         time.sleep(2)
 else:
-    raise RuntimeError("OpenCode did not serve the public skill configuration")
-giky = {item["id"]: item["content"].strip() for item in found if item["id"].startswith("giky-")}
+    raise RuntimeError(f"OpenCode exposed {len(giky)} of {len(expected)} expected skills before the deadline")
 assert giky == expected, {"expected": list(expected), "found": list(giky)}
 mcp = next(entry for entry in read("/api/mcp") if entry.get("name", entry.get("id")) == "giky-api")
 status = mcp["status"]
