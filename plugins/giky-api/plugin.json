@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "giky-api-visual-workflows",
+  "version": "0.1.0",
+  "description": "Plan and price image and short-video workflows for product imagery and campaigns, then create approved Giky API tasks.",
+  "author": {
+    "name": "Giky API",
+    "url": "https://gikyapi.com/"
+  },
+  "homepage": "https://gikyapi.com/",
+  "keywords": ["image-generation", "video-generation", "creative-workflows", "mcp"]
+}
