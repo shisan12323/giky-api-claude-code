@@ -1,0 +1,29 @@
+name: Verify Budibase Giky media review datasource
+on:
+  push:
+    branches: [budibase-giky-media-review-verification]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate with official Budibase CLI 4.3.0 and run synthetic bundle tests
+        working-directory: budibase-giky
+        run: |
+          npm install --global --prefix "$RUNNER_TEMP/budibase-cli" --no-audit --no-fund @budibase/cli@4.3.0
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          "$RUNNER_TEMP/budibase-cli/bin/budi" plugins --build
+          npm test
+          tar -tzf dist/budibase-plugin-giky-media-review-0.1.0.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: budibase-giky-native-bundle
+          path: budibase-giky/dist/budibase-plugin-giky-media-review-0.1.0.tar.gz
+          if-no-files-found: error
+          retention-days: 7

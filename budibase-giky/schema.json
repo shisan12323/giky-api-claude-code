@@ -1,0 +1,51 @@
+{
+  "type": "datasource",
+  "metadata": {},
+  "schema": {
+    "docs": "https://gikyapi.com/docs/",
+    "friendlyName": "Giky API media review",
+    "type": "API",
+    "description": "Read existing media task status for an internal review queue",
+    "features": {
+      "connection": true
+    },
+    "datasource": {
+      "apiKey": {
+        "type": "password",
+        "required": true
+      }
+    },
+    "query": {
+      "getTask": {
+        "displayName": "Get media task status",
+        "type": "fields",
+        "readable": true,
+        "fields": {
+          "taskId": {
+            "display": "Existing task UUID",
+            "type": "string",
+            "required": true
+          }
+        }
+      },
+      "listTasks": {
+        "displayName": "List recent media task statuses",
+        "type": "fields",
+        "readable": true,
+        "fields": {
+          "limit": {
+            "display": "Results to return (1–100)",
+            "type": "number",
+            "required": false,
+            "default": 20
+          },
+          "before": {
+            "display": "Previous page cursor",
+            "type": "string",
+            "required": false
+          }
+        }
+      }
+    }
+  }
+}

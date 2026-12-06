@@ -1,0 +1,15 @@
+{
+  "name": "budibase-plugin-giky-media-review",
+  "version": "0.1.0",
+  "description": "Read existing Giky API image and video task status in Budibase",
+  "private": true,
+  "main": "plugin.js",
+  "homepage": "https://gikyapi.com/",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node --test plugin-native.test.cjs"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}
