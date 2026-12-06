@@ -1,0 +1,20 @@
+name: Node-RED native synthetic task checks
+on:
+  push:
+    branches: [node-red-giky-flow-verification]
+permissions:
+  contents: read
+jobs:
+  node-red-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Load the flow in Node-RED 5.0.10 with outbound HTTP disabled
+        working-directory: node-red
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --no-save node-red@5.0.10 node-red-node-test-helper@0.3.6 nock@14.0.10
+          node --test flow-native.test.cjs

@@ -1,0 +1,169 @@
+[
+  {
+    "id": "dc62a6c3360b7e89",
+    "type": "tab",
+    "label": "Giky media status review",
+    "disabled": false,
+    "info": "Inspect one existing media job for a human review queue.",
+    "env": []
+  },
+  {
+    "id": "giky-live",
+    "type": "inject",
+    "z": "dc62a6c3360b7e89",
+    "name": "Manual live check: set task UUID first",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "payload": "",
+    "payloadType": "str",
+    "x": 200,
+    "y": 80,
+    "wires": [
+      [
+        "giky-request"
+      ]
+    ]
+  },
+  {
+    "id": "giky-fixture",
+    "type": "inject",
+    "z": "dc62a6c3360b7e89",
+    "name": "Synthetic completed task (no network)",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "gikyTaskId",
+        "v": "5f08bede-d94c-4b79-8933-43d86a322ce9",
+        "vt": "str"
+      },
+      {
+        "p": "statusCode",
+        "v": "200",
+        "vt": "num"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "payload": "{\"id\":\"5f08bede-d94c-4b79-8933-43d86a322ce9\",\"status\":\"succeeded\"}",
+    "payloadType": "str",
+    "x": 200,
+    "y": 180,
+    "wires": [
+      [
+        "giky-summarize"
+      ]
+    ]
+  },
+  {
+    "id": "giky-request",
+    "type": "function",
+    "z": "dc62a6c3360b7e89",
+    "name": "Validate UUID and build read-only request",
+    "func": "const suppliedId = typeof msg.payload === \"string\" ? msg.payload.trim().toLowerCase() : \"\";\nconst uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;\nif (!uuid.test(suppliedId)) {\n    return [null, { payload: { taskId: null, state: null, decision: \"blocked\", error: \"invalid_task_id\" } }];\n}\nconst key = env.get(\"GIKY_API_KEY\");\nif (typeof key !== \"string\" || !key.trim()) {\n    return [null, { payload: { taskId: suppliedId, state: null, decision: \"blocked\", error: \"missing_api_key\" } }];\n}\nreturn [{\n    gikyTaskId: suppliedId,\n    url: \"https://gikyapi.com/v1/tasks/\" + suppliedId,\n    headers: { authorization: \"Bearer \" + key.trim(), accept: \"application/json\" },\n    followRedirects: false,\n    requestTimeout: 8000\n}, null];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 530,
+    "y": 80,
+    "wires": [
+      [
+        "giky-http"
+      ],
+      [
+        "giky-result"
+      ]
+    ]
+  },
+  {
+    "id": "giky-http",
+    "type": "http request",
+    "z": "dc62a6c3360b7e89",
+    "name": "GET existing Giky task",
+    "method": "GET",
+    "ret": "txt",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 830,
+    "y": 80,
+    "wires": [
+      [
+        "giky-summarize"
+      ]
+    ]
+  },
+  {
+    "id": "giky-http-error",
+    "type": "catch",
+    "z": "dc62a6c3360b7e89",
+    "name": "Network request error",
+    "scope": [
+      "giky-http"
+    ],
+    "uncaught": false,
+    "x": 830,
+    "y": 140,
+    "wires": [
+      [
+        "giky-summarize"
+      ]
+    ]
+  },
+  {
+    "id": "giky-summarize",
+    "type": "function",
+    "z": "dc62a6c3360b7e89",
+    "name": "Allowlist task status and review decision",
+    "func": "const code = Number(msg.statusCode);\nconst taskId = msg.gikyTaskId;\nconst decisions = new Map([\n    [\"queued\", \"wait\"],\n    [\"submitting\", \"wait\"],\n    [\"running\", \"wait\"],\n    [\"succeeded\", \"ready_for_review\"],\n    [\"failed\", \"blocked\"],\n    [\"needs_review\", \"manual_check\"]\n]);\nconst failures = new Map([\n    [401, \"unauthorized\"],\n    [403, \"forbidden\"],\n    [404, \"not_found\"],\n    [429, \"rate_limited\"]\n]);\nlet result = { taskId, state: null, decision: \"blocked\", error: \"request_failed\" };\nif (code === 200 && typeof msg.payload === \"string\") {\n    try {\n        const task = JSON.parse(msg.payload);\n        if (typeof task?.id === \"string\" && task.id.toLowerCase() === taskId && decisions.has(task.status)) {\n            result = { taskId, state: task.status, decision: decisions.get(task.status), error: null };\n        } else {\n            result.error = \"invalid_response\";\n        }\n    } catch {\n        result.error = \"invalid_response\";\n    }\n} else if (failures.has(code)) {\n    result.error = failures.get(code);\n} else if (code >= 500) {\n    result.error = \"service_unavailable\";\n}\nreturn { payload: result };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1110,
+    "y": 80,
+    "wires": [
+      [
+        "giky-result"
+      ]
+    ]
+  },
+  {
+    "id": "giky-result",
+    "type": "debug",
+    "z": "dc62a6c3360b7e89",
+    "name": "Redacted review output",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1370,
+    "y": 80,
+    "wires": []
+  }
+]
