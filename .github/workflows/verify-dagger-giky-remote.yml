@@ -1,0 +1,22 @@
+name: Verify the public Giky Dagger module tag
+on:
+  push:
+    branches: [dagger-giky-media-review-remote-verification]
+permissions:
+  contents: read
+jobs:
+  remote-public-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Call the public semver module through the native engine
+        run: |
+          curl -fsSL --max-time 90 https://github.com/dagger/dagger/releases/download/v0.21.12/dagger_v0.21.12_linux_amd64.tar.gz -o "$RUNNER_TEMP/dagger.tar.gz"
+          echo "1c8a2949b461c488506e5e668d6e3a0ff3b90ad588fb151f9a8fe77845bc9d7f  $RUNNER_TEMP/dagger.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/dagger.tar.gz" -C "$RUNNER_TEMP" dagger
+          observed="$(env -u DAGGER_CLOUD_TOKEN "$RUNNER_TEMP/dagger" -m github.com/shisan12323/giky-api-dagger-media-review@v0.1.0 call review-task --snapshot ./dagger-remote-smoke/succeeded.json --expected-task-id 5f08bede-d94c-4b79-8933-43d86a322ce9 decision)"
+          test "$observed" = ready_for_review
+          printf 'Public tag v0.1.0 returned %s from native Dagger\n' "$observed"
