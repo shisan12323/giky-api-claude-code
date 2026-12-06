@@ -16,6 +16,6 @@ jobs:
           persist-credentials: false
       - name: Validate against LibreChat v0.8.9 components
         run: |
-          npm install --no-audit --no-fund --ignore-scripts --no-save tsx@4.21.0 zod@4.6.7 js-yaml@4.3.2 librechat-data-provider@0.8.531 @librechat/data-schemas@0.0.78
+          npm install --no-audit --no-fund --ignore-scripts --no-save tsx@4.21.0 zod@4.6.7 js-yaml@4.3.2 dotenv@16.6.1 librechat-data-provider@0.8.531 @librechat/data-schemas@0.0.78
           node ./fetch-reference.mjs
           ./node_modules/.bin/tsx --tsconfig ./tsconfig.json ./verify.ts ./package
