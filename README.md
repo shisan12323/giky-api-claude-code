@@ -20,6 +20,15 @@ claude plugin install giky-api@giky-api-tools
 
 Open a new Claude Code session to use the installed tools and skills. The plug-in points to `https://gikyapi.com/mcp` using Streamable HTTP. Catalog tool calls are public. Task access requires an authorized account connection or a caller-owned key as described in the [MCP setup guide](https://gikyapi.com/docs/mcp/). Never put credentials in a prompt or commit. The separate [REST API](https://gikyapi.com/docs/) takes a Giky API bearer key.
 
+## Install in GitHub Copilot CLI
+
+```sh
+copilot plugin marketplace add shisan12323/giky-api-claude-code
+copilot plugin install giky-api@giky-api-copilot-tools
+```
+
+This publisher-hosted marketplace uses the same 20 skills and MCP configuration. The CLI installation was verified from the public Git repository without opening a model session.
+
 ## Use cases and billing
 
 Ask for a quote-only workflow such as reviewing a product-image animation brief. The planning skills specify inputs and review criteria and advise matching the catalog price row to the actual operation, resolution, duration, and model parameters. If the MCP endpoint is unavailable, use the [public model catalog](https://gikyapi.com/api/catalog) and keep any unverified price or capability explicit. Generation spends prepaid credits. Review the exact inputs and charge and explicitly approve any generation step yourself. The plugin contains no hooks or bundled install-time scripts. The catalog and task API have independent authentication and availability.

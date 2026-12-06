@@ -1,0 +1,19 @@
+{
+  "name": "giky-api-copilot-tools",
+  "owner": {
+    "name": "Giky API"
+  },
+  "metadata": {
+    "description": "Publisher-hosted Giky API marketplace for GitHub Copilot CLI."
+  },
+  "plugins": [
+    {
+      "name": "giky-api",
+      "version": "1.0.0",
+      "description": "Twenty creative planning skills and Giky API media catalog tools.",
+      "source": "./plugins/giky-api",
+      "homepage": "https://gikyapi.com/",
+      "repository": "https://github.com/shisan12323/giky-api-claude-code"
+    }
+  ]
+}
