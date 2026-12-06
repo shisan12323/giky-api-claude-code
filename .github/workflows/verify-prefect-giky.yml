@@ -1,0 +1,32 @@
+name: Validate Giky API Prefect collection
+on:
+  push:
+    branches: [prefect-giky-media-review-verification]
+permissions:
+  contents: read
+jobs:
+  prefect-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      PREFECT_SERVER_ANALYTICS_ENABLED: "false"
+      PREFECT_LOGGING_LEVEL: ERROR
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the wheel and test an installed collection on local Prefect 3.9.6
+        working-directory: prefect-giky
+        run: |
+          python -m pip install --disable-pip-version-check 'build==1.5.0' 'pytest==9.0.2' 'prefect==3.9.6'
+          python -m build --wheel
+          python -m pip install --no-deps dist/*.whl
+          prefect version
+          python -m pytest -q tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: giky-prefect-native-wheel
+          path: prefect-giky/dist/*.whl
+          if-no-files-found: error
+          retention-days: 7
