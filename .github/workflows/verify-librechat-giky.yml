@@ -1,0 +1,21 @@
+name: Verify LibreChat deployment plugin
+on:
+  push:
+    branches: [giky-librechat-v010]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: librechat
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate against LibreChat v0.8.9 components
+        run: |
+          npm install --no-audit --no-fund --ignore-scripts --no-save tsx@4.21.0 zod@4.6.7 js-yaml@4.3.2 librechat-data-provider@0.8.531 @librechat/data-schemas@0.0.78
+          node ./fetch-reference.mjs
+          ./node_modules/.bin/tsx --tsconfig ./tsconfig.json ./verify.ts ./package

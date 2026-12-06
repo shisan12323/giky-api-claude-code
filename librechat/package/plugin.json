@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "giky-api-visual-workflows",
+  "version": "0.1.0",
+  "description": "Plan image and short-video production, look up model input requirements, and prepare a Giky API job for approval.",
+  "author": {"name": "Giky API", "url": "https://gikyapi.com/"},
+  "homepage": "https://gikyapi.com/",
+  "keywords": ["visual workflows", "model catalog", "mcp"]
+}
