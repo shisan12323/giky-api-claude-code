@@ -1,0 +1,30 @@
+name: n8n catalog workflow native verification
+on:
+  push:
+    branches: [n8n-catalog-workflow-verification]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import and execute on n8n 2.50.7
+        working-directory: n8n-verification
+        run: |
+          python3 prepare-fixture.py
+          n8n_container() {
+            docker run --rm --network none \
+              -e N8N_DIAGNOSTICS_ENABLED=false \
+              -e N8N_VERSION_NOTIFICATIONS_ENABLED=false \
+              -e N8N_TEMPLATES_ENABLED=false \
+              -e N8N_RUNNERS_MODE=internal \
+              -v "$PWD:/fixture:ro" \
+              -v giky-n8n-validation:/home/node/.n8n \
+              docker.n8n.io/n8nio/n8n:2.50.7 "$@"
+          }
+          n8n_container --version
+          n8n_container import:workflow --input=/fixture/import.json
+          n8n_container execute --id=gikyCatalogTest1 --rawOutput > execution.log
+          python3 verify-output.py

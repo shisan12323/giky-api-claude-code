@@ -1,0 +1,86 @@
+{
+  "name": "Compare Giky API catalog price revisions",
+  "nodes": [
+    {
+      "id": "8d5ab0ef-2b06-4b0a-bc17-780147fab635",
+      "name": "Manual Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "0b611c84-84fc-40c3-a02a-71f977d1ee82",
+      "name": "Set Catalog Snapshots",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Replace only this fixture with two saved Giky API catalog responses.\nreturn [{ json: {\n  \"before\": {\n    \"currency\": \"USD\",\n    \"models\": [\n      {\n        \"slug\": \"synthetic-image-model\",\n        \"prices\": [\n          {\n            \"operation\": \"text-to-image\",\n            \"unit\": \"image\",\n            \"resolution\": \"1K\",\n            \"duration\": 0,\n            \"when\": {\n              \"quality\": \"high\"\n            },\n            \"amount\": \"0.100000\"\n          }\n        ]\n      }\n    ]\n  },\n  \"after\": {\n    \"currency\": \"USD\",\n    \"models\": [\n      {\n        \"slug\": \"synthetic-image-model\",\n        \"prices\": [\n          {\n            \"operation\": \"text-to-image\",\n            \"unit\": \"image\",\n            \"resolution\": \"1K\",\n            \"duration\": 0,\n            \"when\": {\n              \"quality\": \"high\"\n            },\n            \"amount\": \"0.125000\",\n            \"inputImageFee\": {\n              \"amount\": \"0.020000\",\n              \"free\": 1\n            }\n          }\n        ]\n      }\n    ]\n  }\n} }];"
+      }
+    },
+    {
+      "id": "2394924b-a62f-45bc-b1f7-ad7a0ed29ce3",
+      "name": "Compare Conditional Price Rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const { before, after } = $input.first().json;\nconst standardize = (value) => {\n  if (Array.isArray(value)) return value.map(standardize);\n  if (value && typeof value === 'object') {\n    return Object.fromEntries(Object.keys(value).sort().map(key => [key, standardize(value[key])]));\n  }\n  return value;\n};\nfunction collect(snapshot) {\n  if (!snapshot || typeof snapshot.currency !== 'string' || !Array.isArray(snapshot.models)) {\n    throw new Error('Each snapshot must contain a currency string and an array of models.');\n  }\n  const rows = new Map();\n  for (const model of snapshot.models) {\n    if (!model.slug || !Array.isArray(model.prices)) throw new Error('Model schema is incomplete.');\n    for (const row of model.prices) {\n      if (typeof row.amount !== 'string' || !/^\\d+(\\.\\d{1,9})?$/.test(row.amount)) {\n        throw new Error('Each amount must be a non-negative decimal string of at most nine decimal places.');\n      }\n      const identity = {\n        slug: model.slug, operation: row.operation ?? null, unit: row.unit ?? null,\n        resolution: row.resolution ?? null, duration: row.duration ?? null, when: row.when ?? {},\n      };\n      const key = JSON.stringify(standardize(identity));\n      if (rows.has(key)) throw new Error('Catalog has duplicate pricing rows for ' + model.slug);\n      rows.set(key, { identity, amount: row.amount, inputImageFee: row.inputImageFee ?? null });\n    }\n  }\n  return rows;\n}\nfunction fixedDecimal(s) {\n  const [whole, fractional = ''] = s.split('.');\n  return BigInt(whole + fractional.padEnd(9, '0'));\n}\nconst previous = collect(before);\nconst current = collect(after);\nif (before.currency !== after.currency) throw new Error('Currency changed; review the snapshots manually.');\nconst changes = [];\nfor (const key of [...new Set([...previous.keys(), ...current.keys()])].sort()) {\n  const oldRow = previous.get(key);\n  const newRow = current.get(key);\n  if (!oldRow || !newRow) {\n    changes.push({ type: oldRow ? 'removed' : 'added', identity: (oldRow ?? newRow).identity, before: oldRow ?? null, after: newRow ?? null });\n    continue;\n  }\n  const prior = fixedDecimal(oldRow.amount);\n  const next = fixedDecimal(newRow.amount);\n  const feeChanged = JSON.stringify(standardize(oldRow.inputImageFee)) !== JSON.stringify(standardize(newRow.inputImageFee));\n  if (prior !== next || feeChanged) {\n    changes.push({ type: prior === next ? 'fee-changed' : next > prior ? 'increased' : 'decreased', identity: newRow.identity, before: oldRow, after: newRow, feeChanged });\n  }\n}\nreturn [{ json: { currency: before.currency, comparedRows: { before: previous.size, after: current.size }, changeCount: changes.length, changes } }];\n"
+      }
+    },
+    {
+      "id": "acafe2ab-4414-44df-9624-304338034be8",
+      "name": "Workflow Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -320
+      ],
+      "parameters": {
+        "height": 265,
+        "width": 660,
+        "content": "## Compare media catalog price changes\nRun the workflow with its synthetic data first. Replace the `before` and `after` values in **Set Catalog Snapshots** with responses you saved from the [Giky API catalog](https://gikyapi.com/api/catalog). The output identifies added or removed pricing rows, amount changes, and fee changes by model and option. Price rows with different operations, units, conditions, resolutions, or durations are treated separately. Currency mismatches stop the workflow. No authentication, media files, or generation calls are used. [Giky API](https://gikyapi.com/)."
+      }
+    }
+  ],
+  "connections": {
+    "Manual Start": {
+      "main": [
+        [
+          {
+            "node": "Set Catalog Snapshots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Catalog Snapshots": {
+      "main": [
+        [
+          {
+            "node": "Compare Conditional Price Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
