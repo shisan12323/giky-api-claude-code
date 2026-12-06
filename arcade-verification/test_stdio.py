@@ -35,7 +35,7 @@ async def main():
             tools = await session.list_tools()
             tool, = tools.tools
             assert "shortlist" in tool.name.lower(), tool.name
-            assert tool.outputSchema is not None, tool
+            assert tool.output_schema is not None, tool
             request = {
                 "catalog_json": json.dumps(fixture),
                 "operation": operation,
@@ -43,8 +43,8 @@ async def main():
                 "max_unit_price_usd": "0.100000000",
             }
             result = await session.call_tool(tool.name, request)
-            assert not result.isError, result
-            report = result.structuredContent
+            assert not result.is_error, result
+            report = result.structured_content
             assert report is not None, result
             assert report["currency"] == "USD" and report["matching_rows"] == 1, report
             row, = report["rows"]
@@ -52,7 +52,7 @@ async def main():
             assert json.loads(row["conditions_json"]) == checked_row["when"]
             assert json.loads(row["input_image_fee_json"]) == checked_row["inputImageFee"]
             invalid = await session.call_tool(tool.name, {**request, "max_unit_price_usd": "0.10 USD"})
-            assert invalid.isError, invalid
+            assert invalid.is_error, invalid
             print(json.dumps({"tool": tool.name, "wireTests": 3, "report": report}, indent=2))
 
 
