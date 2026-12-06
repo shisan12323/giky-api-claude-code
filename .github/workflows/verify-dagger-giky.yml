@@ -1,0 +1,23 @@
+name: Native Dagger Giky media review verification
+on:
+  push:
+    branches: [dagger-giky-media-review-verification]
+permissions:
+  contents: read
+jobs:
+  local-engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify on a local Docker-backed Dagger engine
+        working-directory: dagger-giky
+        run: |
+          curl -fsSL --max-time 90 https://github.com/dagger/dagger/releases/download/v0.21.12/dagger_v0.21.12_linux_amd64.tar.gz -o "$RUNNER_TEMP/dagger.tar.gz"
+          echo "1c8a2949b461c488506e5e668d6e3a0ff3b90ad588fb151f9a8fe77845bc9d7f  $RUNNER_TEMP/dagger.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/dagger.tar.gz" -C "$RUNNER_TEMP" dagger
+          "$RUNNER_TEMP/dagger" version
+          docker version --format '{{.Server.Version}}'
+          env -u DAGGER_CLOUD_TOKEN python3 verify.py "$RUNNER_TEMP/dagger" .
