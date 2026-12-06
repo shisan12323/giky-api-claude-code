@@ -1,0 +1,34 @@
+name: Amp CLI native plugin verification
+on:
+  push:
+    branches: [amp-giky-plugin-verification]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the public Amp CLI and load the project plugin
+        run: |
+          amp_install="$RUNNER_TEMP/amp-install"
+          amp_workspace="$RUNNER_TEMP/amp-workspace"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/amp-config"
+          export XDG_CACHE_HOME="$RUNNER_TEMP/amp-cache"
+          export XDG_DATA_HOME="$RUNNER_TEMP/amp-data"
+          npm install --global --prefix "$amp_install" --no-audit --no-fund @sourcegraph/amp@0.0.1796500835-g20916d
+          cli="$amp_install/bin/amp"
+          "$cli" --version
+          mkdir -p "$amp_workspace/.amp/plugins/giky-api"
+          cp "$GITHUB_WORKSPACE/plugins/giky-api/index.js" "$amp_workspace/.amp/plugins/giky-api/"
+          cp -R "$GITHUB_WORKSPACE/plugins/giky-api/skills" "$amp_workspace/.amp/plugins/giky-api/"
+          cd "$amp_workspace"
+          test "$(find .amp/plugins/giky-api/skills -name SKILL.md | wc -l)" -eq 20
+          if "$cli" --help | grep -q -- --log-file; then
+            timeout 60 "$cli" --log-file "$RUNNER_TEMP/amp.log" --log-level debug plugins list > "$RUNNER_TEMP/amp-inventory.txt"
+          else
+            timeout 60 "$cli" plugins list > "$RUNNER_TEMP/amp-inventory.txt" 2> "$RUNNER_TEMP/amp.log"
+          fi
+          grep -F 'giky-api' "$RUNNER_TEMP/amp-inventory.txt"
+          grep -oF 'Giky visual workflows registered 20 skills' "$RUNNER_TEMP/amp.log"
