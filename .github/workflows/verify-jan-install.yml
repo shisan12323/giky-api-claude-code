@@ -1,0 +1,26 @@
+name: Verify existing Giky Visual Planner native Jan Agent installation
+on:
+  push:
+    branches: [verify-giky-jan-agent-install]
+    paths:
+      - '.github/workflows/verify-jan-install.yml'
+      - '.github/verify-jan-install.py'
+      - '.github/jan-skill-sha256.json'
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Fetch exact public Jan Agent nightly and the public Giky source
+        run: |
+          curl -fsSL https://delta.jan.ai/agent-nightly/jan-agent-linux-x86_64-0.8.8-79.tar.gz -o "$RUNNER_TEMP/jan.tar.gz"
+          printf '%s  %s\n' 8aa24e218cddf1b1b5ee008f155d142be33671b1c941a6b6cd0d4de5a20cf5cd "$RUNNER_TEMP/jan.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/jan.tar.gz" -C "$RUNNER_TEMP"
+          git clone --no-tags --single-branch --depth 1 --branch main https://github.com/shisan12323/giky-api-claude-code.git "$RUNNER_TEMP/jan-source"
+          test "$(git -C "$RUNNER_TEMP/jan-source" rev-parse HEAD)" = 1efedd965dc7fd7d8828892a42f85a3c856f07d9
+      - name: Run Jan native install and list in an isolated network
+        run: |
+          sudo unshare -n -- runuser -u "$(id -un)" -- python3 "$PWD/.github/verify-jan-install.py" "$RUNNER_TEMP"
