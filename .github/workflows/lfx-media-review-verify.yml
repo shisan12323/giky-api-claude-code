@@ -1,0 +1,32 @@
+name: Langflow LFX extension verification
+on:
+  push:
+    branches: [lfx-media-review-verification]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build and install the wheel with LFX
+        run: |
+          python -m pip install --disable-pip-version-check lfx==1.13.5 build
+          python -m build --wheel --outdir "$RUNNER_TEMP/wheel" lfx-verification/package
+          python -m pip install --no-deps "$RUNNER_TEMP"/wheel/*.whl
+      - name: Validate manifest, discover the installed bundle and run the component
+        run: |
+          lfx extension validate lfx-verification/package/src/lfx_giky_media_review --execute-imports
+          lfx extension list --format json > "$RUNNER_TEMP/lfx-installed.json"
+          python lfx-verification/verify.py "$RUNNER_TEMP/lfx-installed.json"
+          sha256sum "$RUNNER_TEMP"/wheel/*.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: giky-media-review-wheel
+          path: ${{ runner.temp }}/wheel/*.whl
+          if-no-files-found: error
+          retention-days: 10

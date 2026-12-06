@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lfx-giky-media-review"
+version = "0.1.0"
+description = "Review Giky API catalog unit prices in a Langflow workflow."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["lfx>=1.13.5,<2"]
+
+[project.urls]
+Homepage = "https://gikyapi.com/"
+
+[project.entry-points."langflow.extensions"]
+giky_media_review = "lfx_giky_media_review"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+lfx_giky_media_review = ["extension.json"]
