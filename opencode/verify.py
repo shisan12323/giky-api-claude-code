@@ -15,7 +15,8 @@ def read(path):
     query = urlencode({"location[directory]": str(Path.cwd())})
     request = Request(BASE + path + "?" + query, headers={"Authorization": "Basic " + identity})
     with urlopen(request, timeout=10) as response:
-        return json.load(response)["data"]
+        data = json.load(response)
+        return data if path == "/api/location" else data["data"]
 
 
 root = Path(sys.argv[1])
