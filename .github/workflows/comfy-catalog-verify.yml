@@ -1,0 +1,35 @@
+name: ComfyUI catalog node native verification
+on:
+  push:
+    branches: [comfy-catalog-node-verification]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 13
+    env:
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up official ComfyUI v0.47.0 without model weights
+        run: |
+          git clone --depth 1 --branch v0.47.0 https://github.com/Comfy-Org/ComfyUI.git "$RUNNER_TEMP/ComfyUI"
+          python -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch torchvision
+          python -m pip install --disable-pip-version-check -r "$RUNNER_TEMP/ComfyUI/requirements.txt"
+      - name: Load node and execute graph on a loopback-only ComfyUI server
+        run: |
+          mkdir "$RUNNER_TEMP/ComfyUI/custom_nodes/giky-catalog-pricing"
+          cp comfy-verification/__init__.py "$RUNNER_TEMP/ComfyUI/custom_nodes/giky-catalog-pricing/"
+          cd "$RUNNER_TEMP/ComfyUI"
+          python main.py --cpu --listen 127.0.0.1 --port 8188 --offline --disable-assets --disable-auto-launch > "$RUNNER_TEMP/comfy.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          if ! python "$GITHUB_WORKSPACE/comfy-verification/verify-graph.py"; then
+            tail -100 "$RUNNER_TEMP/comfy.log"
+            exit 1
+          fi
