@@ -1,0 +1,33 @@
+name: Verify the Giky API Apache Airflow provider
+on:
+  push:
+    branches: [airflow-giky-media-review-verification]
+permissions:
+  contents: read
+jobs:
+  airflow-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the wheel and verify Airflow 3.4 provider discovery and sensor outcomes
+        working-directory: airflow-giky
+        run: |
+          export AIRFLOW_HOME="$RUNNER_TEMP/giky-airflow"
+          python -m pip install --disable-pip-version-check 'build==1.5.0' 'pytest==9.0.2' 'apache-airflow==3.4.0'
+          python -m build --wheel
+          python -m pip install --no-deps dist/*.whl
+          airflow version
+          airflow providers list --output json | grep -F "airflow-provider-giky-media-review"
+          python -m pytest -q tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: giky-airflow-native-wheel
+          path: airflow-giky/dist/*.whl
+          if-no-files-found: error
+          retention-days: 7
