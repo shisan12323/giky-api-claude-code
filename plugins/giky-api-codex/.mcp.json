@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "giky-api": {
+      "type": "http",
+      "url": "https://gikyapi.com/mcp"
+    }
+  }
+}

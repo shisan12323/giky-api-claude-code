@@ -8,7 +8,7 @@
       "name": "giky-api",
       "source": {
         "source": "local",
-        "path": "./plugins/giky-api"
+        "path": "./plugins/giky-api-codex"
       },
       "policy": {
         "installation": "AVAILABLE",
