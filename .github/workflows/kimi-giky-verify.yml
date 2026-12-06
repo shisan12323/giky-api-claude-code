@@ -1,0 +1,27 @@
+name: Kimi Code source-matched plugin manager verification
+on:
+  push:
+    branches: [kimi-giky-plugin-verification]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "10.33.0"
+          run_install: false
+      - name: Validate the publisher plugin through Kimi Code 2.9.0 source
+        run: |
+          git clone --depth 1 --branch '@moonshot-ai/kimi-code@2.9.0' https://github.com/MoonshotAI/kimi-code.git "$RUNNER_TEMP/kimi-code"
+          test "$(git -C "$RUNNER_TEMP/kimi-code" rev-parse HEAD)" = "914549ff404ade6c8ff5d55ad23c8d9c4fbf3e58"
+          cd "$RUNNER_TEMP/kimi-code"
+          pnpm --filter '@moonshot-ai/agent-core-v2...' install --frozen-lockfile --ignore-scripts
+          cp "$GITHUB_WORKSPACE/kimi/verify.mts" packages/agent-core-v2/verify-giky.mts
+          pnpm dlx tsx@4.21.0 packages/agent-core-v2/verify-giky.mts "$GITHUB_WORKSPACE/plugins/giky-api" "$RUNNER_TEMP/kimi-home"

@@ -1,0 +1,14 @@
+{
+  "name": "giky-api-visual-workflows",
+  "version": "0.1.0",
+  "description": "Plan and review Giky API image and video workflows using 20 reusable skills.",
+  "author": "Giky API",
+  "homepage": "https://gikyapi.com/",
+  "skills": "./skills",
+  "mcpServers": {
+    "giky-catalog": {
+      "url": "https://gikyapi.com/mcp",
+      "enabled": false
+    }
+  }
+}
