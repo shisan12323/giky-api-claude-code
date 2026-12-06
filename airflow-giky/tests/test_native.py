@@ -1,13 +1,13 @@
 import json
 from importlib.metadata import entry_points
 
-from airflow.exceptions import AirflowFailException
+from airflow.sdk.exceptions import AirflowFailException
 from airflow.sdk import DAG
 import httpx
 import pendulum
 import pytest
 
-from giky_airflow_media_review import GikyApiHook, GikyMediaReviewSensor
+from giky_airflow_media_review.provider import GikyApiHook, GikyMediaReviewSensor
 
 TASK = "5f08bede-d94c-4b79-8933-43d86a322ce9"
 
@@ -32,7 +32,7 @@ def mock_http(monkeypatch, status, body):
 
 def test_native_provider_metadata_and_sensor_defaults():
     entry = next(e for e in entry_points(group="apache_airflow_provider")
-                 if e.value == "giky_airflow_media_review:get_provider_info")
+                 if e.value == "giky_airflow_media_review.info:get_provider_info")
     source = entry.load()()
     assert source["package-name"] == "airflow-provider-giky-media-review"
     assert source["connection-types"][0]["connection-type"] == "giky_media_api"

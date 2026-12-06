@@ -14,7 +14,7 @@ Homepage = "https://gikyapi.com/"
 Documentation = "https://gikyapi.com/docs/"
 
 [project.entry-points."apache_airflow_provider"]
-provider_info = "giky_airflow_media_review:get_provider_info"
+provider_info = "giky_airflow_media_review.info:get_provider_info"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/giky_airflow_media_review"]
