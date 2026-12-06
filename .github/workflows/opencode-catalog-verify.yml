@@ -28,10 +28,11 @@ jobs:
           echo "::add-mask::$OPENCODE_PASSWORD"
           export OPENCODE_PASSWORD
           export OPENCODE_DISABLE_AUTOUPDATE=true
-          export OPENCODE_DISABLE_DEFAULT_PLUGINS=true
           mkdir "$RUNNER_TEMP/opencode-project"
           cp opencode/opencode.example.json "$RUNNER_TEMP/opencode-project/opencode.json"
           sed -i "s@/main/plugins/@/opencode-catalog-verification/plugins/@" "$RUNNER_TEMP/opencode-project/opencode.json"
+          public_catalog="$(python -c 'import json, sys; print(json.load(open(sys.argv[1]))["skills"][0])' "$RUNNER_TEMP/opencode-project/opencode.json")"
+          curl -fsS --max-time 10 "${public_catalog}index.json" | python -c 'import json, sys; assert len(json.load(sys.stdin)["skills"]) == 20'
           cd "$RUNNER_TEMP/opencode-project"
           opencode serve --hostname 127.0.0.1 --port 4096 > "$RUNNER_TEMP/opencode.log" 2>&1 &
           server_pid=$!

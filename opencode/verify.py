@@ -5,13 +5,15 @@ import sys
 import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 BASE = "http://127.0.0.1:4096"
 
 def read(path):
     identity = base64.b64encode(("opencode:" + os.environ["OPENCODE_PASSWORD"]).encode()).decode()
-    request = Request(BASE + path, headers={"Authorization": "Basic " + identity})
+    query = urlencode({"location[directory]": str(Path.cwd())})
+    request = Request(BASE + path + "?" + query, headers={"Authorization": "Basic " + identity})
     with urlopen(request, timeout=10) as response:
         return json.load(response)["data"]
 
@@ -22,6 +24,8 @@ expected = {entry["name"]: (root / entry["name"] / "SKILL.md").read_text().split
 assert len(expected) == 20
 for attempt in range(25):
     try:
+        location = read("/api/location")
+        assert location["directory"] == str(Path.cwd()), location.get("directory")
         found = read("/api/skill")
         break
     except HTTPError as error:
