@@ -1,0 +1,16 @@
+{
+  "name": "giky-api-tools",
+  "owner": {
+    "name": "Giky API"
+  },
+  "plugins": [
+    {
+      "name": "giky-api",
+      "source": "./plugins/giky-api",
+      "description": "Plan image and video jobs, compare published model prices, and review media briefs with Giky API."
+    }
+  ],
+  "metadata": {
+    "description": "Publisher-hosted Giky API creative planning tools and MCP configuration."
+  }
+}
