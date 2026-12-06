@@ -1,0 +1,35 @@
+identity:
+  name: list_models
+  author: shisan12323
+  label:
+    en_US: List Models
+description:
+  human:
+    en_US: List available models and published prices for an image or video operation.
+  llm: List available models and published prices for one image or video operation. This tool never generates media.
+parameters:
+  - name: operation
+    type: select
+    required: true
+    form: llm
+    label:
+      en_US: Operation
+    human_description:
+      en_US: The media operation to review.
+    llm_description: One of text-to-image, image-to-image, text-to-video or image-to-video.
+    options:
+      - value: text-to-image
+        label:
+          en_US: Text to image
+      - value: image-to-image
+        label:
+          en_US: Image to image
+      - value: text-to-video
+        label:
+          en_US: Text to video
+      - value: image-to-video
+        label:
+          en_US: Image to video
+extra:
+  python:
+    source: tools/list_models.py

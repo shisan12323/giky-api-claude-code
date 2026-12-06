@@ -1,0 +1,14 @@
+identity:
+  author: shisan12323
+  name: giky_catalog
+  label:
+    en_US: Giky API Media Catalog
+  description:
+    en_US: Read public media model pricing and parameter metadata.
+  icon: icon.svg
+tools:
+  - tools/list_models.yaml
+  - tools/get_model.yaml
+extra:
+  python:
+    source: provider/giky_catalog.py

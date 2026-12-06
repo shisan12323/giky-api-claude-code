@@ -1,0 +1,36 @@
+name: Dify SDK and package verification
+on:
+  push:
+    branches: [dify-catalog-package-verification]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Make a Dify package using the official CLI
+        run: |
+          mkdir -p "$RUNNER_TEMP/dify"
+          curl -fsSL --max-time 55 https://github.com/langgenius/dify-plugin-daemon/releases/download/0.6.16/dify-plugin-linux-amd64 -o "$RUNNER_TEMP/dify/dify-plugin"
+          echo "f7778a1a9b3631e8716cd6d9071368d61bbece4bb2b2103bb1d9705ff1723a39  $RUNNER_TEMP/dify/dify-plugin" | sha256sum -c
+          chmod +x "$RUNNER_TEMP/dify/dify-plugin"
+          cd "$RUNNER_TEMP/dify"
+          "$RUNNER_TEMP/dify/dify-plugin" plugin package "$GITHUB_WORKSPACE/dify-verification/plugin"
+          find "$RUNNER_TEMP/dify" -maxdepth 1 -name '*.difypkg' -print
+          python "$GITHUB_WORKSPACE/dify-verification/verify_archive.py" "$RUNNER_TEMP/dify"
+      - name: Invoke both tools with Dify Python SDK 0.11.1
+        working-directory: dify-verification/plugin
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements.txt
+          PYTHONPATH="$PWD" python -B ../verify_sdk.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: giky-catalog-dify-package
+          path: ${{ runner.temp }}/dify/*.difypkg
+          if-no-files-found: error
+          retention-days: 10

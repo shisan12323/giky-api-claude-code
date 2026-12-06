@@ -1,0 +1,28 @@
+version: 0.0.1
+type: plugin
+author: shisan12323
+name: giky_catalog
+label:
+  en_US: Giky API Media Catalog
+description:
+  en_US: Read public Giky API model metadata and pricing without generating media.
+icon: icon.svg
+privacy: PRIVACY.md
+created_at: "2026-12-06T02:55:00Z"
+resource:
+  memory: 1048576
+  permission:
+    tool:
+      enabled: true
+plugins:
+  tools:
+    - provider/giky_catalog.yaml
+meta:
+  version: 0.0.1
+  arch:
+    - amd64
+    - arm64
+  runner:
+    language: python
+    version: "3.12"
+    entrypoint: main

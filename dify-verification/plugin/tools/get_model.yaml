@@ -1,0 +1,22 @@
+identity:
+  name: get_model
+  author: shisan12323
+  label:
+    en_US: Get Model
+description:
+  human:
+    en_US: Inspect parameter metadata and published pricing for one catalog model.
+  llm: Inspect parameter metadata and pricing for a Giky API catalog slug. This tool never generates media.
+parameters:
+  - name: slug
+    type: string
+    required: true
+    form: llm
+    label:
+      en_US: Model Slug
+    human_description:
+      en_US: The exact model slug returned by List Models.
+    llm_description: The exact model slug returned by List Models.
+extra:
+  python:
+    source: tools/get_model.py
