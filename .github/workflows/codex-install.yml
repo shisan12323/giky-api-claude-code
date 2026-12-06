@@ -1,0 +1,47 @@
+name: Verify Codex marketplace installation
+
+on:
+  push:
+    branches:
+      - codex-marketplace-verification
+    paths:
+      - '.agents/plugins/marketplace.json'
+      - 'plugins/giky-api/.codex-plugin/plugin.json'
+      - '.github/workflows/codex-install.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the local marketplace in Codex CLI
+        env:
+          CI: "true"
+        run: |
+          set -euo pipefail
+          codex_command=(npx --yes @openai/codex@0.174.0)
+          "${codex_command[@]}" --version
+          env -u OPENAI_API_KEY -u CODEX_API_KEY "${codex_command[@]}" plugin marketplace add . --json
+          env -u OPENAI_API_KEY -u CODEX_API_KEY "${codex_command[@]}" plugin add giky-api@giky-api-codex-tools --json
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          original = Path("plugins/giky-api")
+          expected = {p.relative_to(original): hashlib.sha256(p.read_bytes()).hexdigest()
+                      for p in original.glob("skills/*/SKILL.md")}
+          assert len(expected) == 20
+          base = Path.home() / ".codex/plugins/cache/giky-api-codex-tools/giky-api"
+          manifests = list(base.glob("*/.codex-plugin/plugin.json"))
+          assert len(manifests) == 1, manifests
+          cache = manifests[0].parent.parent
+          assert all(hashlib.sha256((cache / rel).read_bytes()).hexdigest() == sha
+                     for rel, sha in expected.items())
+          assert (cache / ".mcp.json").read_bytes() == (original / ".mcp.json").read_bytes()
+          print("Copied all 20 skills and the MCP manifest into the Codex CLI cache.")
+          PY

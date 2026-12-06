@@ -1,0 +1,20 @@
+{
+  "name": "giky-api-codex-tools",
+  "interface": {
+    "displayName": "Giky API"
+  },
+  "plugins": [
+    {
+      "name": "giky-api",
+      "source": {
+        "source": "local",
+        "path": "./plugins/giky-api"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
