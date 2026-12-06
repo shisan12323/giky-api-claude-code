@@ -2,7 +2,16 @@
 
 Plan creative work for ecommerce, paid social, landing pages, campaigns and product launches. This publisher-hosted marketplace includes one plugin with 20 planning skills and the hosted [Giky API](https://gikyapi.com/) MCP connection. It is distributed from this repository.
 
-## Install
+## Install in Codex CLI
+
+```sh
+codex plugin marketplace add shisan12323/giky-api-claude-code --ref main
+codex plugin add giky-api@giky-api-codex-tools
+```
+
+This uses Giky API’s publisher-hosted marketplace. The compatible Codex CLI install was tested against this public repository. No Codex chat session or hosted MCP call was run during installation verification.
+
+## Install in Claude Code
 
 ```sh
 claude plugin marketplace add shisan12323/giky-api-claude-code
